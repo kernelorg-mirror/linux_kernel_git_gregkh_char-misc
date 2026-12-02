@@ -282,6 +282,9 @@ static void mei_gsc_mkhi_fix_ver(struct mei_cl_device *cldev)
 		goto out;
 	}
 
+	if (cldev->bus->fw_ver_received)
+		goto out;
+
 	ret = mei_fwver(cldev);
 	if (ret < 0)
 		dev_info(&cldev->dev, "FW version command failed %d\n",

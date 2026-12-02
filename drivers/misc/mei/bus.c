@@ -1552,7 +1552,7 @@ static void mei_cl_bus_rescan(struct mei_device *bus)
 	mutex_lock(&bus->cl_bus_lock);
 
 	down_read(&bus->me_clients_rwsem);
-	list_for_each_entry(me_cl, &bus->me_clients, list)
+	list_for_each_entry_reverse(me_cl, &bus->me_clients, list)
 		mei_cl_bus_dev_init(bus, me_cl);
 	up_read(&bus->me_clients_rwsem);
 
