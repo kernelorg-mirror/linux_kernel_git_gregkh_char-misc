@@ -816,6 +816,13 @@ int mei_cldev_enable(struct mei_cl_device *cldev)
 	cl = cldev->cl;
 
 	mutex_lock(&bus->device_lock);
+	if (bus->dev_state != MEI_DEV_ENABLED) {
+		dev_dbg(&cldev->dev, "dev_state != MEI_ENABLED dev_state = %s\n",
+			mei_dev_state_str(bus->dev_state));
+		ret = -ENODEV;
+		goto notlinked;
+	}
+
 	if (cl->state == MEI_FILE_UNINITIALIZED) {
 		ret = mei_cl_link(cl);
 		if (ret)
