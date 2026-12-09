@@ -288,6 +288,11 @@ static void mei_reset_work(struct work_struct *work)
 	mei_clear_interrupts(dev);
 	mei_synchronize_irq(dev);
 
+	scoped_guard(mutex, &dev->device_lock)
+		mei_cl_all_disconnect(dev);
+
+	mei_cl_bus_remove_devices_reset(dev);
+
 	scoped_guard(mutex, &dev->device_lock) {
 		ret = mei_reset(dev);
 		if (dev->dev_state == MEI_DEV_DISABLED) {

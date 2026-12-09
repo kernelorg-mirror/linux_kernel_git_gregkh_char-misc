@@ -1507,6 +1507,22 @@ void mei_cl_bus_remove_devices(struct mei_device *bus)
 	mutex_unlock(&bus->cl_bus_lock);
 }
 
+/**
+ * mei_cl_bus_remove_devices_reset - remove all devices from the bus in reset flow
+ *
+ * @bus: mei device
+ */
+void mei_cl_bus_remove_devices_reset(struct mei_device *bus)
+{
+	struct mei_cl_device *cldev, *next;
+
+	guard(mutex)(&bus->cl_bus_lock);
+
+	list_for_each_entry_safe(cldev, next, &bus->device_list, bus_list) {
+		if (!cldev->keep_on_reset)
+			mei_cl_bus_remove_device(cldev);
+	}
+}
 
 /**
  * mei_cl_bus_dev_init - allocate and initializes an mei client devices
