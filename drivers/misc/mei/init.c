@@ -4,6 +4,7 @@
  * Intel Management Engine Interface (Intel MEI) Linux driver
  */
 
+#include <linux/cleanup.h>
 #include <linux/export.h>
 #include <linux/sched.h>
 #include <linux/wait.h>
@@ -257,18 +258,16 @@ int mei_restart(struct mei_device *dev)
 {
 	int err;
 
-	mutex_lock(&dev->device_lock);
+	scoped_guard(mutex, &dev->device_lock) {
+		mei_set_devstate(dev, MEI_DEV_POWER_UP);
+		dev->reset_count = 0;
 
-	mei_set_devstate(dev, MEI_DEV_POWER_UP);
-	dev->reset_count = 0;
+		err = mei_reset(dev);
 
-	err = mei_reset(dev);
-
-	mutex_unlock(&dev->device_lock);
-
-	if (err == -ENODEV || dev->dev_state == MEI_DEV_DISABLED) {
-		dev_err(&dev->dev, "device disabled = %d\n", err);
-		return -ENODEV;
+		if (err == -ENODEV || dev->dev_state == MEI_DEV_DISABLED) {
+			dev_err(&dev->dev, "device disabled = %d\n", err);
+			return -ENODEV;
+		}
 	}
 
 	/* try to start again */
@@ -289,15 +288,12 @@ static void mei_reset_work(struct work_struct *work)
 	mei_clear_interrupts(dev);
 	mei_synchronize_irq(dev);
 
-	mutex_lock(&dev->device_lock);
-
-	ret = mei_reset(dev);
-
-	mutex_unlock(&dev->device_lock);
-
-	if (dev->dev_state == MEI_DEV_DISABLED) {
-		dev_err(&dev->dev, "device disabled = %d\n", ret);
-		return;
+	scoped_guard(mutex, &dev->device_lock) {
+		ret = mei_reset(dev);
+		if (dev->dev_state == MEI_DEV_DISABLED) {
+			dev_err(&dev->dev, "device disabled = %d\n", ret);
+			return;
+		}
 	}
 
 	/* retry reset in case of failure */
