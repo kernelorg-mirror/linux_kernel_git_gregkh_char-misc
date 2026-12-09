@@ -393,16 +393,35 @@ bool mei_write_is_idle(struct mei_device *dev)
 EXPORT_SYMBOL_GPL(mei_write_is_idle);
 
 /**
+ * mei_fill_default_timeouts - helper to fill the default timeouts into structure
+ *
+ * @timeouts: timeouts structure
+ */
+void mei_fill_default_timeouts(struct mei_dev_timeouts *timeouts)
+{
+	timeouts->hw_ready = mei_secs_to_jiffies(MEI_HW_READY_TIMEOUT);
+	timeouts->connect = MEI_CONNECT_TIMEOUT;
+	timeouts->client_init = MEI_CLIENTS_INIT_TIMEOUT;
+	timeouts->pgi = mei_secs_to_jiffies(MEI_PGI_TIMEOUT);
+	timeouts->d0i3 = mei_secs_to_jiffies(MEI_D0I3_TIMEOUT);
+	timeouts->cl_connect = mei_secs_to_jiffies(MEI_CL_CONNECT_TIMEOUT);
+	timeouts->hbm = mei_secs_to_jiffies(MEI_HBM_TIMEOUT);
+	timeouts->mkhi_recv = msecs_to_jiffies(MKHI_RCV_TIMEOUT);
+	timeouts->link_reset_wait = msecs_to_jiffies(MEI_LINK_RESET_WAIT_TIMEOUT_MSEC);
+}
+EXPORT_SYMBOL_GPL(mei_fill_default_timeouts);
+
+/**
  * mei_device_init - initialize mei_device structure
  *
  * @dev: the mei device
  * @parent: the parent device
- * @slow_fw: configure longer timeouts as FW is slow
+ * @timeouts: device timeouts, or NULL for the defaults
  * @hw_ops: hw operations
  */
 void mei_device_init(struct mei_device *dev,
 		     struct device *parent,
-		     bool slow_fw,
+		     const struct mei_dev_timeouts *timeouts,
 		     const struct mei_hw_ops *hw_ops)
 {
 	/* setup our list array */
@@ -445,20 +464,9 @@ void mei_device_init(struct mei_device *dev,
 	dev->ops      = hw_ops;
 	dev->parent   = parent;
 
-	dev->timeouts.hw_ready = mei_secs_to_jiffies(MEI_HW_READY_TIMEOUT);
-	dev->timeouts.connect = MEI_CONNECT_TIMEOUT;
-	dev->timeouts.client_init = MEI_CLIENTS_INIT_TIMEOUT;
-	dev->timeouts.pgi = mei_secs_to_jiffies(MEI_PGI_TIMEOUT);
-	dev->timeouts.d0i3 = mei_secs_to_jiffies(MEI_D0I3_TIMEOUT);
-	if (slow_fw) {
-		dev->timeouts.cl_connect = mei_secs_to_jiffies(MEI_CL_CONNECT_TIMEOUT_SLOW);
-		dev->timeouts.hbm = mei_secs_to_jiffies(MEI_HBM_TIMEOUT_SLOW);
-		dev->timeouts.mkhi_recv = msecs_to_jiffies(MKHI_RCV_TIMEOUT_SLOW);
-	} else {
-		dev->timeouts.cl_connect = mei_secs_to_jiffies(MEI_CL_CONNECT_TIMEOUT);
-		dev->timeouts.hbm = mei_secs_to_jiffies(MEI_HBM_TIMEOUT);
-		dev->timeouts.mkhi_recv = msecs_to_jiffies(MKHI_RCV_TIMEOUT);
-	}
-	dev->timeouts.link_reset_wait = msecs_to_jiffies(MEI_LINK_RESET_WAIT_TIMEOUT_MSEC);
+	if (timeouts)
+		dev->timeouts = *timeouts;
+	else
+		mei_fill_default_timeouts(&dev->timeouts);
 }
 EXPORT_SYMBOL_GPL(mei_device_init);

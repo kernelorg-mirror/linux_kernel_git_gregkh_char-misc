@@ -730,8 +730,9 @@ static inline u32 mei_slots2data(int slots)
  */
 void mei_device_init(struct mei_device *dev,
 		     struct device *parent,
-		     bool slow_fw,
+		     const struct mei_dev_timeouts *timeouts,
 		     const struct mei_hw_ops *hw_ops);
+void mei_fill_default_timeouts(struct mei_dev_timeouts *timeouts);
 int mei_reset(struct mei_device *dev);
 int mei_start(struct mei_device *dev);
 int mei_restart(struct mei_device *dev);
